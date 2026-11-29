@@ -1,0 +1,49 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_39-c80bbf5edca21a906b65127f54ddfd02bb09cdad",
+  "solcVersion": "0.8.39",
+  "solcLongVersion": "0.8.39+commit.ce47f2c8",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.23.0"
+  },
+  "userSourceNameMap": {
+    "contracts/certificateverification.sol": "project/contracts/certificateverification.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "osaka",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/certificateverification.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.20;\r\n\r\ncontract CertificateVerification {\r\n    address public owner;\r\n\r\n    struct Certificate {\r\n        bytes32 certificateHash;\r\n        uint256 issueDate;\r\n        address issuer;\r\n        bool isRevoked;\r\n    }\r\n\r\n    mapping(uint256 => Certificate) private certificates;\r\n    mapping(uint256 => bool) private certificateExists;\r\n\r\n    event CertificateIssued(uint256 certificateId, address issuer);\r\n    event CertificateRevoked(uint256 certificateId, address administrator);\r\n\r\n    constructor() {\r\n        owner = msg.sender;\r\n    }\r\n\r\n    modifier onlyOwner() {\r\n        require(msg.sender == owner, \"Not authorized\");\r\n        _;\r\n    }\r\n\r\n    function issueCertificate(\r\n        uint256 certificateId,\r\n        bytes32 certificateHash\r\n    ) public onlyOwner {\r\n        require(!certificateExists[certificateId], \"Certificate already exists\");\r\n        require(certificateHash != bytes32(0), \"Invalid hash\");\r\n\r\n        certificates[certificateId] = Certificate(\r\n            certificateHash,\r\n            block.timestamp,\r\n            msg.sender,\r\n            false\r\n        );\r\n\r\n        certificateExists[certificateId] = true;\r\n        emit CertificateIssued(certificateId, msg.sender);\r\n    }\r\n\r\n    function verifyCertificate(\r\n        uint256 certificateId,\r\n        bytes32 certificateHash\r\n    ) public view returns (bool) {\r\n        if (!certificateExists[certificateId]) {\r\n            return false;\r\n        }\r\n\r\n        Certificate memory cert = certificates[certificateId];\r\n\r\n        return cert.certificateHash == certificateHash && !cert.isRevoked;\r\n    }\r\n\r\n    function revokeCertificate(uint256 certificateId) public onlyOwner {\r\n        require(certificateExists[certificateId], \"Certificate does not exist\");\r\n        require(!certificates[certificateId].isRevoked, \"Already revoked\");\r\n\r\n        certificates[certificateId].isRevoked = true;\r\n        emit CertificateRevoked(certificateId, msg.sender);\r\n    }\r\n\r\n    function getCertificate(uint256 certificateId)\r\n        public\r\n        view\r\n        returns (bytes32, uint256, address, bool)\r\n    {\r\n        require(certificateExists[certificateId], \"Certificate does not exist\");\r\n\r\n        Certificate memory cert = certificates[certificateId];\r\n\r\n        return (\r\n            cert.certificateHash,\r\n            cert.issueDate,\r\n            cert.issuer,\r\n            cert.isRevoked\r\n        );\r\n    }\r\n}"
+      }
+    }
+  }
+}

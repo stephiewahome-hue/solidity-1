@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Verification System</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.umd.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #14213d;
+            color: white;
+            text-align: center;
+            padding: 30px 15px;
+        }
+
+        header h1 {
+            margin: 0 0 10px;
+        }
+
+        header p {
+            margin: 0;
+            color: #cbd5e1;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #14213d;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 20px;
+            padding: 13px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .secondary {
+            background: #475569;
+        }
+
+        .secondary:hover {
+            background: #334155;
+        }
+
+        .danger {
+            background: #dc2626;
+        }
+
+        .danger:hover {
+            background: #b91c1c;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-wrap: break-word;
+            display: none;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .info {
+            background: #e0f2fe;
+            color: #075985;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Certificate Verification System</h1>
+    <p>Blockchain-powered certificate verification</p>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Connect to Blockchain</h2>
+        <p>Connect to your local blockchain to manage certificates.</p>
+
+        <button onclick="connectBlockchain()">Connect to Blockchain</button>
+
+        <div id="connectionResult" class="result"></div>
+    </div>
+
+    <div class="card">
+        <h2>Issue Certificate</h2>
+
+        <label for="issueId">Certificate ID</label>
+        <input type="number" id="issueId" placeholder="Enter certificate ID">
+
+        <label for="issuePhrase">Certificate Verification Phrase</label>
+        <input type="text" id="issuePhrase" placeholder="Enter a verification phrase">
+
+        <button onclick="issueCertificate()">Issue Certificate</button>
+
+        <div id="issueResult" class="result"></div>
+    </div>
+
+    <div class="card">
+        <h2>Verify Certificate</h2>
+
+        <label for="verifyId">Certificate ID</label>
+        <input type="number" id="verifyId" placeholder="Enter certificate ID">
+
+        <label for="verifyPhrase">Verification Phrase</label>
+        <input type="text" id="verifyPhrase" placeholder="Enter verification phrase">
+
+        <button onclick="verifyCertificate()">Verify Certificate</button>
+
+        <div id="verifyResult" class="result"></div>
+    </div>
+
+    <div class="card">
+        <h2>Revoke Certificate</h2>
+
+        <label for="revokeId">Certificate ID</label>
+        <input type="number" id="revokeId" placeholder="Enter certificate ID">
+
+        <button class="danger" onclick="revokeCertificate()">Revoke Certificate</button>
+
+        <div id="revokeResult" class="result"></div>
+    </div>
+
+</div>
+
+<footer>
+    <p>Certificate Verification System | Blockchain Project</p>
+</footer>
+
+<script>
+    const contractAddress = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+    const abi = [
+        "function issueCertificate(uint256,bytes32)",
+        "function verifyCertificate(uint256,bytes32) view returns (bool)",
+        "function revokeCertificate(uint256)",
+        "function getCertificate(uint256) view returns (bytes32,uint256,address,bool)"
+    ];
+
+    let provider;
+    let signer;
+    let contract;
+
+    function showResult(elementId, message, type) {
+        const element = document.getElementById(elementId);
+        element.style.display = "block";
+        element.className = "result " + type;
+        element.innerHTML = message;
+    }
+
+    async function connectBlockchain() {
+        try {
+            provider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
+
+            signer = await provider.getSigner(0);
+
+            contract = new ethers.Contract(contractAddress, abi, signer);
+
+            const account = await signer.getAddress();
+
+            showResult(
+                "connectionResult",
+                "Connected successfully!<br>Account: " + account,
+                "success"
+            );
+
+        } catch (error) {
+            showResult(
+                "connectionResult",
+                "Connection failed: " + error.message,
+                "error"
+            );
+        }
+    }
+
+    async function issueCertificate() {
+        try {
+            if (!contract) {
+                throw new Error("Please connect to the blockchain first.");
+            }
+
+            const id = document.getElementById("issueId").value;
+            const phrase = document.getElementById("issuePhrase").value;
+
+            if (!id || !phrase) {
+                throw new Error("Please enter both certificate ID and phrase.");
+            }
+
+            const hash = ethers.keccak256(ethers.toUtf8Bytes(phrase));
+
+            const transaction = await contract.issueCertificate(id, hash);
+
+            showResult("issueResult", "Transaction submitted. Waiting for confirmation...", "info");
+
+            await transaction.wait();
+
+            showResult(
+                "issueResult",
+                "Certificate issued successfully!<br><br>" +
+                "Certificate ID: " + id +
+                "<br>Verification Hash: " + hash,
+                "success"
+            );
+
+        } catch (error) {
+            showResult("issueResult", error.message, "error");
+        }
+    }
+
+    async function verifyCertificate() {
+        try {
+            const id = document.getElementById("verifyId").value;
+            const phrase = document.getElementById("verifyPhrase").value;
+
+            if (!id || !phrase) {
+                throw new Error("Please enter both certificate ID and phrase.");
+            }
+
+            if (!provider) {
+                provider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
+            }
+
+            const readContract = new ethers.Contract(contractAddress, abi, provider);
+
+            const hash = ethers.keccak256(ethers.toUtf8Bytes(phrase));
+
+            const valid = await readContract.verifyCertificate(id, hash);
+
+            if (valid) {
+                showResult(
+                    "verifyResult",
+                    "CERTIFICATE VERIFIED<br><br>This certificate is valid and has not been revoked.",
+                    "success"
+                );
+            } else {
+                showResult(
+                    "verifyResult",
+                    "VERIFICATION FAILED<br><br>Certificate not found, incorrect phrase, or certificate has been revoked.",
+                    "error"
+                );
+            }
+
+        } catch (error) {
+            showResult("verifyResult", error.message, "error");
+        }
+    }
+
+    async function revokeCertificate() {
+        try {
+            if (!contract) {
+                throw new Error("Please connect to the blockchain first.");
+            }
+
+            const id = document.getElementById("revokeId").value;
+
+            if (!id) {
+                throw new Error("Please enter a certificate ID.");
+            }
+
+            const transaction = await contract.revokeCertificate(id);
+
+            showResult("revokeResult", "Transaction submitted. Waiting for confirmation...", "info");
+
+            await transaction.wait();
+
+            showResult(
+                "revokeResult",
+                "Certificate " + id + " has been revoked successfully.",
+                "success"
+            );
+
+        } catch (error) {
+            showResult("revokeResult", error.message, "error");
+        }
+    }
+</script>
+
+</body>
+</html>
